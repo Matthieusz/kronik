@@ -361,7 +361,10 @@ describe("GitHub GraphQL batches", () => {
     await expectUpstreamFailure(fixture.activity)
     expect(fixture.calls.length).toBeLessThanOrEqual(4)
   })
-  test.each(["FORBIDDEN", "RATE_LIMITED"])("preserves typed GraphQL %s failures", async (type) => {
+  test.each([
+    { type: "FORBIDDEN", expectedError: GitHub.CredentialRejected },
+    { type: "RATE_LIMITED", expectedError: ApiError.RateLimited },
+  ])("preserves typed GraphQL $type failures", async ({ type, expectedError }) => {
     const fixture = makeFixture({
       count: 1,
       modify: () => ({ errors: [{ type, message: "Unavailable" }] }),
@@ -369,12 +372,7 @@ describe("GitHub GraphQL batches", () => {
 
     const result = await Effect.runPromise(Effect.result(fixture.activity))
 
-    expect(Result.isFailure(result)).toBe(true)
-
-    if (Result.isFailure(result))
-      expect(result.failure).toBeInstanceOf(
-        type === "FORBIDDEN" ? GitHub.CredentialRejected : ApiError.RateLimited,
-      )
+    expect(Result.getOrThrow(Result.flip(result))).toBeInstanceOf(expectedError)
   })
 
   test.each(["CommitBatch", "LanguageBatch"])(

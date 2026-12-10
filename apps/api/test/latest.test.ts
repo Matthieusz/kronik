@@ -35,9 +35,16 @@ const latest = Schema.decodeUnknownSync(LatestCommit)({
 })
 
 describe("latest commit public route", () => {
-  test.each(["fresh", "stale"] as const)(
-    "preserves %s provenance through schema-validated RPC",
-    async (cacheState) => {
+  test.each([
+    { cacheState: "fresh" as const, expectedCache: "miss", expectedWarning: null },
+    {
+      cacheState: "stale" as const,
+      expectedCache: "stale",
+      expectedWarning: '110 - "Response is stale"',
+    },
+  ])(
+    "preserves $cacheState provenance through schema-validated RPC",
+    async ({ cacheState, expectedCache, expectedWarning }) => {
       const result = await Effect.runPromise(
         Effect.scoped(
           Effect.gen(function* () {
@@ -72,8 +79,8 @@ describe("latest commit public route", () => {
 
       expect(result.status).toBe(200)
       expect(result.body).toEqual(latest)
-      expect(result.cache).toBe(cacheState === "stale" ? "stale" : "miss")
-      expect(result.warning).toBe(cacheState === "stale" ? '110 - "Response is stale"' : null)
+      expect(result.cache).toBe(expectedCache)
+      expect(result.warning).toBe(expectedWarning)
     },
   )
 

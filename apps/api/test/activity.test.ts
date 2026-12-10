@@ -21,9 +21,16 @@ const summary = Schema.decodeUnknownSync(ActivitySummary)({
 })
 
 describe("activity summary public route", () => {
-  test.each(["fresh", "stale"] as const)(
-    "passes inclusive bounds and %s provenance through schema-validated RPC",
-    async (cacheState) => {
+  test.each([
+    { cacheState: "fresh" as const, expectedCache: "miss", expectedWarning: null },
+    {
+      cacheState: "stale" as const,
+      expectedCache: "stale",
+      expectedWarning: '110 - "Response is stale"',
+    },
+  ])(
+    "passes inclusive bounds and $cacheState provenance through schema-validated RPC",
+    async ({ cacheState, expectedCache, expectedWarning }) => {
       const inputs: Array<unknown> = []
 
       const service: UserActivity.CacheAwareInterface = {
@@ -64,8 +71,8 @@ describe("activity summary public route", () => {
 
       expect(result.status).toBe(200)
       expect(result.body).toEqual(summary)
-      expect(result.cache).toBe(cacheState === "stale" ? "stale" : "miss")
-      expect(result.warning).toBe(cacheState === "stale" ? '110 - "Response is stale"' : null)
+      expect(result.cache).toBe(expectedCache)
+      expect(result.warning).toBe(expectedWarning)
       expect(inputs).toHaveLength(1)
       expect(inputs[0]).toMatchObject({
         username: "MixedUser",

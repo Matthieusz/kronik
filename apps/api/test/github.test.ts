@@ -326,12 +326,12 @@ describe("GitHub adapter", () => {
   })
 
   test.each([
-    { status: 401, remaining: "4999", expected: "credential" },
-    { status: 403, remaining: "4999", expected: "credential" },
-    { status: 403, remaining: "0", expected: "rate" },
+    { status: 401, remaining: "4999", expectedError: GitHub.CredentialRejected },
+    { status: 403, remaining: "4999", expectedError: GitHub.CredentialRejected },
+    { status: 403, remaining: "0", expectedError: ApiError.RateLimited },
   ])(
     "classifies $status with quota $remaining before public projection",
-    async ({ status, remaining, expected }) => {
+    async ({ status, remaining, expectedError }) => {
       const client = HttpClient.make((request) =>
         Effect.succeed(
           HttpClientResponse.fromWeb(
@@ -358,12 +358,7 @@ describe("GitHub adapter", () => {
         ),
       )
 
-      expect(Result.isFailure(result)).toBe(true)
-
-      if (Result.isFailure(result))
-        expect(result.failure).toBeInstanceOf(
-          expected === "credential" ? GitHub.CredentialRejected : ApiError.RateLimited,
-        )
+      expect(Result.getOrThrow(Result.flip(result))).toBeInstanceOf(expectedError)
     },
   )
 

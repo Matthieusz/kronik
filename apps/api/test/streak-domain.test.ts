@@ -26,57 +26,46 @@ const calendar = (counts: Readonly<Record<number, number>> = {}) =>
 
 describe("contribution streak domain", () => {
   test("resolves a trailing 365-day UTC range across a leap day and year boundary", () => {
-    const result = StreakDomain.resolveRange(Date.parse("2025-01-01T23:00:00Z"))
+    const range = Result.getOrThrow(StreakDomain.resolveRange(Date.parse("2025-01-01T23:00:00Z")))
 
-    expect(Result.isSuccess(result)).toBe(true)
-
-    if (Result.isSuccess(result)) {
-      expect(String(result.success.from)).toBe("2024-01-03")
-      expect(String(result.success.to)).toBe("2025-01-01")
-    }
+    expect(String(range.from)).toBe("2024-01-03")
+    expect(String(range.to)).toBe("2025-01-01")
   })
 
   test("returns zero for an empty calendar", () => {
-    const result = StreakDomain.calculate(user, start, end, calendar())
+    const streak = Result.getOrThrow(StreakDomain.calculate(user, start, end, calendar()))
 
-    expect(Result.isSuccess(result)).toBe(true)
-
-    if (Result.isSuccess(result))
-      expect(result.success).toMatchObject({ currentStreak: 0, longestStreak: 0, active: false })
+    expect(streak).toMatchObject({ currentStreak: 0, longestStreak: 0, active: false })
   })
 
   test("calculates active, broken, and tied longest streaks", () => {
-    const active = StreakDomain.calculate(user, start, end, calendar({ 362: 1, 363: 1, 364: 1 }))
-    const broken = StreakDomain.calculate(user, start, end, calendar({ 362: 1, 364: 1 }))
-
-    const tied = StreakDomain.calculate(
-      user,
-      start,
-      end,
-      calendar({ 0: 1, 1: 1, 10: 1, 11: 1, 12: 1, 363: 1, 364: 1 }),
+    const active = Result.getOrThrow(
+      StreakDomain.calculate(user, start, end, calendar({ 362: 1, 363: 1, 364: 1 })),
+    )
+    const broken = Result.getOrThrow(
+      StreakDomain.calculate(user, start, end, calendar({ 362: 1, 364: 1 })),
     )
 
-    expect(Result.isSuccess(active)).toBe(true)
-    expect(Result.isSuccess(broken)).toBe(true)
-    expect(Result.isSuccess(tied)).toBe(true)
+    const tied = Result.getOrThrow(
+      StreakDomain.calculate(
+        user,
+        start,
+        end,
+        calendar({ 0: 1, 1: 1, 10: 1, 11: 1, 12: 1, 363: 1, 364: 1 }),
+      ),
+    )
 
-    if (Result.isSuccess(active))
-      expect(active.success).toMatchObject({ currentStreak: 3, longestStreak: 3, active: true })
-
-    if (Result.isSuccess(broken))
-      expect(broken.success).toMatchObject({ currentStreak: 1, longestStreak: 1, active: true })
-
-    if (Result.isSuccess(tied))
-      expect(tied.success).toMatchObject({ currentStreak: 2, longestStreak: 3, active: true })
+    expect(active).toMatchObject({ currentStreak: 3, longestStreak: 3, active: true })
+    expect(broken).toMatchObject({ currentStreak: 1, longestStreak: 1, active: true })
+    expect(tied).toMatchObject({ currentStreak: 2, longestStreak: 3, active: true })
   })
 
   test("ignores today's empty cell once", () => {
-    const result = StreakDomain.calculate(user, start, end, calendar({ 362: 1, 363: 1 }))
+    const streak = Result.getOrThrow(
+      StreakDomain.calculate(user, start, end, calendar({ 362: 1, 363: 1 })),
+    )
 
-    expect(Result.isSuccess(result)).toBe(true)
-
-    if (Result.isSuccess(result))
-      expect(result.success).toMatchObject({ currentStreak: 2, longestStreak: 2, active: true })
+    expect(streak).toMatchObject({ currentStreak: 2, longestStreak: 2, active: true })
   })
 
   test("rejects an incomplete or unsafe calendar", () => {

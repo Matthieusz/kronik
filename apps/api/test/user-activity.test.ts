@@ -166,10 +166,7 @@ describe("Requested User lookup module", () => {
 
           for (const lookup of lookups) {
             const result = yield* Effect.result(lookup)
-            expect(Result.isFailure(result)).toBe(true)
-
-            if (Result.isFailure(result))
-              expect(result.failure).toBeInstanceOf(ApiError.UpstreamFailure)
+            expect(Result.getOrThrow(Result.flip(result))).toBeInstanceOf(ApiError.UpstreamFailure)
           }
 
           failure = new ApiError.UpstreamFailure({
@@ -223,12 +220,8 @@ describe("Requested User lookup module", () => {
             activity.summarize({ username, from: to, to: from }).pipe(Effect.asVoid),
           )
 
-          for (const result of [conflict, reversed]) {
-            expect(Result.isFailure(result)).toBe(true)
-
-            if (Result.isFailure(result))
-              expect(result.failure).toBeInstanceOf(ApiError.InvalidRequest)
-          }
+          for (const result of [conflict, reversed])
+            expect(Result.getOrThrow(Result.flip(result))).toBeInstanceOf(ApiError.InvalidRequest)
         }),
       ).pipe(Effect.provide(lookupLayer.pipe(Layer.provideMerge(TestClock.layer())))),
     )

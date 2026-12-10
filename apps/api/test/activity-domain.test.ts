@@ -50,14 +50,12 @@ const evidence: ActivityDomain.Evidence = {
 
 describe("activity window", () => {
   test("defaults to exactly 30 UTC dates across a leap day", () => {
-    const result = ActivityDomain.resolveWindow({}, Date.parse("2024-03-01T23:00:00Z"))
+    const window = Result.getOrThrow(
+      ActivityDomain.resolveWindow({}, Date.parse("2024-03-01T23:00:00Z")),
+    )
 
-    expect(Result.isSuccess(result)).toBe(true)
-
-    if (Result.isSuccess(result)) {
-      expect(String(result.success.from)).toBe("2024-02-01")
-      expect(String(result.success.to)).toBe("2024-03-01")
-    }
+    expect(String(window.from)).toBe("2024-02-01")
+    expect(String(window.to)).toBe("2024-03-01")
   })
 
   test("requires ordered inclusive bounds of at most 90 dates", () => {
@@ -81,25 +79,21 @@ describe("activity summary projection", () => {
       to: "2024-03-01",
     })
 
-    const result = ActivityDomain.summarize(window, evidence)
+    const summary = Result.getOrThrow(ActivityDomain.summarize(window, evidence))
 
-    expect(Result.isSuccess(result)).toBe(true)
-
-    if (Result.isSuccess(result)) {
-      expect(result.success.totals).toEqual({
-        commits: 1,
-        additions: 3,
-        deletions: 2,
-        changedLines: 5,
-      })
-      expect(result.success.languages.map((language) => [language.name, language.bytes])).toEqual([
-        ["TypeScript", 100],
-        ["JavaScript", 20],
-      ])
-      expect(result.success.languages[0]?.percentage).toBeCloseTo(100 / 1.2)
-      expect(result.success.languages[1]?.percentage).toBeCloseTo(100 / 6)
-      expect(result.success.otherBytes).toBe(0)
-    }
+    expect(summary.totals).toEqual({
+      commits: 1,
+      additions: 3,
+      deletions: 2,
+      changedLines: 5,
+    })
+    expect(summary.languages.map((language) => [language.name, language.bytes])).toEqual([
+      ["TypeScript", 100],
+      ["JavaScript", 20],
+    ])
+    expect(summary.languages[0]?.percentage).toBeCloseTo(100 / 1.2)
+    expect(summary.languages[1]?.percentage).toBeCloseTo(100 / 6)
+    expect(summary.otherBytes).toBe(0)
   })
 
   test("marks incomplete and over-bound aggregates as partial", () => {
@@ -108,22 +102,20 @@ describe("activity summary projection", () => {
       to: "2024-03-01",
     })
 
-    const result = ActivityDomain.summarize(window, {
-      ...evidence,
-      matchedCommits: 125,
-      incompleteResults: true,
-    })
-
-    expect(Result.isSuccess(result)).toBe(true)
-
-    if (Result.isSuccess(result)) {
-      expect(result.success.coverage).toEqual({
-        complete: false,
+    const summary = Result.getOrThrow(
+      ActivityDomain.summarize(window, {
+        ...evidence,
         matchedCommits: 125,
-        aggregatedCommits: 1,
-      })
-      expect(result.success.totals.commits).toBe(1)
-    }
+        incompleteResults: true,
+      }),
+    )
+
+    expect(summary.coverage).toEqual({
+      complete: false,
+      matchedCommits: 125,
+      aggregatedCommits: 1,
+    })
+    expect(summary.totals.commits).toBe(1)
   })
 
   test("keeps the twenty largest languages and conserves the tail", () => {
@@ -137,23 +129,20 @@ describe("activity summary projection", () => {
       bytes: index + 1,
     }))
 
-    const result = ActivityDomain.summarize(window, {
-      ...evidence,
-      repositories: [{ nameWithOwner: "owner/repo", languages }],
-    })
+    const summary = Result.getOrThrow(
+      ActivityDomain.summarize(window, {
+        ...evidence,
+        repositories: [{ nameWithOwner: "owner/repo", languages }],
+      }),
+    )
 
-    expect(Result.isSuccess(result)).toBe(true)
-
-    if (Result.isSuccess(result)) {
-      expect(result.success.languages).toHaveLength(20)
-      expect(result.success.languages[0]?.name).toBe("Language20")
-      expect(result.success.languages.at(-1)?.name).toBe("Language01")
-      expect(result.success.otherBytes).toBe(1)
-      expect(
-        result.success.languages.reduce((total, language) => total + language.bytes, 0) +
-          result.success.otherBytes,
-      ).toBe(231)
-    }
+    expect(summary.languages).toHaveLength(20)
+    expect(summary.languages[0]?.name).toBe("Language20")
+    expect(summary.languages.at(-1)?.name).toBe("Language01")
+    expect(summary.otherBytes).toBe(1)
+    expect(
+      summary.languages.reduce((total, language) => total + language.bytes, 0) + summary.otherBytes,
+    ).toBe(231)
   })
 
   test("represents an empty complete window without language data", () => {
@@ -162,20 +151,18 @@ describe("activity summary projection", () => {
       to: "2024-03-01",
     })
 
-    const result = ActivityDomain.summarize(window, {
-      user,
-      items: [],
-      matchedCommits: 0,
-      incompleteResults: false,
-      repositories: [],
-    })
+    const summary = Result.getOrThrow(
+      ActivityDomain.summarize(window, {
+        user,
+        items: [],
+        matchedCommits: 0,
+        incompleteResults: false,
+        repositories: [],
+      }),
+    )
 
-    expect(Result.isSuccess(result)).toBe(true)
-
-    if (Result.isSuccess(result)) {
-      expect(result.success.coverage.complete).toBe(true)
-      expect(result.success.languages).toEqual([])
-      expect(result.success.otherBytes).toBe(0)
-    }
+    expect(summary.coverage.complete).toBe(true)
+    expect(summary.languages).toEqual([])
+    expect(summary.otherBytes).toBe(0)
   })
 })

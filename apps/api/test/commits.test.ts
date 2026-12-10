@@ -41,9 +41,16 @@ const runRoute = async (url: string, service: UserActivity.CacheAwareInterface) 
   )
 
 describe("paginated commits public route", () => {
-  test.each(["fresh", "stale"] as const)(
-    "supports query modes with %s provenance",
-    async (cacheState) => {
+  test.each([
+    { cacheState: "fresh" as const, expectedCache: "miss", expectedWarning: null },
+    {
+      cacheState: "stale" as const,
+      expectedCache: "stale",
+      expectedWarning: '110 - "Response is stale"',
+    },
+  ])(
+    "supports query modes with $cacheState provenance",
+    async ({ cacheState, expectedCache, expectedWarning }) => {
       const inputs: Array<unknown> = []
 
       const service: UserActivity.CacheAwareInterface = {
@@ -73,8 +80,8 @@ describe("paginated commits public route", () => {
 
       for (const response of [initial, custom, continuation]) {
         expect(response.body).toEqual(page)
-        expect(response.cache).toBe(cacheState === "stale" ? "stale" : "miss")
-        expect(response.warning).toBe(cacheState === "stale" ? '110 - "Response is stale"' : null)
+        expect(response.cache).toBe(expectedCache)
+        expect(response.warning).toBe(expectedWarning)
       }
 
       expect(inputs).toEqual([
