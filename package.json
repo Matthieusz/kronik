@@ -7,13 +7,13 @@
       "packages/*"
     ],
     "catalog": {
-      "effect": "4.1.4",
-      "@effect/platform-bun": "4.1.4",
-      "@effect/platform-node": "4.1.4",
-      "@effect/vitest": "4.1.4",
-      "tsrs": "0.25.0-ts7.1.0-beta",
-      "alchemy": "2.0.0-beta.87",
-      "@alchemy.run/cloudflare": "2.0.0-beta.87"
+      "effect": "4.2.1",
+      "@effect/platform-bun": "4.2.1",
+      "@effect/platform-node": "4.2.1",
+      "@effect/vitest": "4.2.1",
+      "tsrs": "7.1.0-rc.2",
+      "alchemy": "2.0.0-beta.88",
+      "@alchemy.run/cloudflare": "2.0.0-beta.88"
     }
   },
   "type": "module",
@@ -38,18 +38,18 @@
     "@alchemy.run/cloudflare": "catalog:",
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
-    "@effect/tsgo": "0.70.0",
-    "@interfere/landmines": "0.1.0",
-    "@types/bun": "1.4.4",
+    "@effect/tsgo": "0.76.2",
+    "@interfere/landmines": "0.4.0",
+    "@types/bun": "1.4.5",
     "alchemy": "catalog:",
     "effect": "catalog:",
-    "oxfmt": "0.79.0",
-    "oxlint": "1.94.0",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
     "tsrs": "catalog:"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.1.4",
-    "@effect/sql-d1": "4.1.4"
+    "@effect/platform-node-shared": "4.2.1",
+    "@effect/sql-d1": "4.2.1"
   },
-  "packageManager": "bun@1.4.4"
+  "packageManager": "bun@1.4.5"
 }

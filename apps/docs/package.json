@@ -13,11 +13,11 @@
     "test": "bun test"
   },
   "dependencies": {
-    "blume": "2.2.7",
+    "blume": "2.3.0",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.4.5",
     "tsrs": "catalog:"
   },
   "engines": {
